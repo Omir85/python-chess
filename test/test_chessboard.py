@@ -373,6 +373,12 @@ class TestChessboard(unittest.TestCase):
         assert self.board.is_square_attacked_by_player("e5", self.board.LIGHT_PLAYER)
         assert "e5" not in self.board.get_legal_moves("P", "d4")
 
+    def test_pawn_attack_counts_as_check_on_king(self):
+        fen = "7k/8/8/4p3/5K2/8/8/8 w - - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+
+        assert self.board.is_in_check("f4")
+
     def test_castling_is_forbidden_through_attacked_squares(self):
         positions = [
             "5r1k/8/8/8/8/8/8/4K2R w K - 0 1",  # f1 is attacked
