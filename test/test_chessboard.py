@@ -335,6 +335,75 @@ class TestChessboard(unittest.TestCase):
         self.board.move("e1", "f2")
         assert False == self.board.is_in_check("f2")
 
+    def test_knight_cannot_expose_king_to_check(self):
+        fen = "4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+
+        legal_moves = self.board.get_legal_moves("N", "e2")
+
+        assert len(legal_moves) == 0
+
+    def test_non_king_can_block_check(self):
+        fen = "4r1k1/8/8/8/8/2B5/8/4K3 w - - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+        assert self.board.is_in_check("e1")
+
+        legal_moves = self.board.get_legal_moves("B", "c3")
+        assert "e5" in legal_moves
+        self.board.move("c3", "e5")
+
+        assert not self.board.is_in_check("e1")
+
+    def test_non_king_can_capture_checking_piece(self):
+        fen = "4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+        assert self.board.is_in_check("e1")
+
+        legal_moves = self.board.get_legal_moves("R", "e2")
+        assert "e8" in legal_moves
+        self.board.move("e2", "e8")
+
+        assert not self.board.is_in_check("e1")
+
+    def test_pawn_attacks_empty_diagonal_square(self):
+        fen = "7k/8/8/8/3P4/8/8/7K w - - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+
+        assert self.board.get_piece("e5") is None
+        assert self.board.is_square_attacked_by_player("e5", self.board.LIGHT_PLAYER)
+        assert "e5" not in self.board.get_legal_moves("P", "d4")
+
+    def test_castling_is_forbidden_through_attacked_squares(self):
+        positions = [
+            "5r1k/8/8/8/8/8/8/4K2R w K - 0 1",  # f1 is attacked
+            "6rk/8/8/8/8/8/8/4K2R w K - 0 1",  # g1 is attacked
+        ]
+        for fen in positions:
+            with self.subTest(fen=fen):
+                self.board = chessboard.ChessBoard(100, fen)
+                legal_moves = self.board.get_legal_moves("K", "e1")
+                assert "g1" not in legal_moves
+
+    def test_black_short_castling_is_legal(self):
+        fen = "r3k2r/8/8/8/8/8/8/4K3 b kq - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+        self.board.current_player = self.board.DARK_PLAYER
+
+        legal_moves = self.board.get_legal_moves("k", "e8")
+
+        assert "g8" in legal_moves
+
+    def test_short_castling_moves_rook(self):
+        fen = "4k3/8/8/8/8/8/8/4K2R w K - 0 1"
+        self.board = chessboard.ChessBoard(100, fen)
+        assert "g1" in self.board.get_legal_moves("K", "e1")
+
+        self.board.move("e1", "g1")
+
+        assert self.board.get_piece("g1") == "K"
+        assert self.board.get_piece("f1") == "R"
+        assert self.board.get_piece("h1") is None
+
     def test_is_checkmate(self):
         self.board = chessboard.ChessBoard(100)
         assert False == self.board.is_checkmate("e1")
@@ -634,4 +703,3 @@ class TestChessboard(unittest.TestCase):
 
     if __name__ == "__main__":
         pass
-
