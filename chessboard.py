@@ -474,13 +474,13 @@ class ChessBoard(board.Board):
         column = self.convert(square[0])
         line = 8 - int(square[1])
         return column, line
-    
+
     def to_square(self, column, line):
         file = self.get_file(column)
         row = self.get_row(line)
         square = f"{file}{row}"
         return square
-    
+
     def is_on_board(self, square):
         column, line = self.from_square(square)
         return 0 <= column < 8 and 0 <= line < 8
@@ -707,16 +707,11 @@ class ChessBoard(board.Board):
         return self.DARK_PLAYER if self.get_position_player(king_square) == self.LIGHT_PLAYER else self.LIGHT_PLAYER
 
     def is_in_check(self, king_square:str):
-        attacking_player = self._get_attacking_player(king_square)
-        attacking_squares = []
-        for square in self.configuration.keys():
-            if self.configuration.get(square) is not None:
-                if self._is_attacking_piece(attacking_player, square):
-                    attacking_squares.append(square)
-        attacked_squares = []
-        for attacking_square in attacking_squares:
-            attacked_squares.extend(self.get_legal_moves(self.get_piece(attacking_square), attacking_square))
-        return king_square in attacked_squares
+        king = self.get_piece(king_square)
+        if king is None or king.lower() != self.KING.lower():
+            return False
+        attacking_player = self.get_other_player(self.get_position_player(king))
+        return self.is_square_attacked_by_player(king_square, attacking_player)
     
     def is_checkmate(self, king_square:str):
         king = self.get_piece(king_square)
