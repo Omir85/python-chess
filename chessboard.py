@@ -360,8 +360,8 @@ class ChessBoard(board.Board):
                     return True
 
         # Pawn attacks
-        # white pawns attack with dy = -1, black pawns with dy = 1 (in board coordinates)
-        pawn_dy = -1 if attacking_player == self.LIGHT_PLAYER else 1
+        # From the target square, look backward against the attacker's pawn direction.
+        pawn_dy = 1 if attacking_player == self.LIGHT_PLAYER else -1
         for dx in (-1, 1):
             c = col + dx
             r = line + pawn_dy
@@ -437,40 +437,55 @@ class ChessBoard(board.Board):
         return legal_moves
 
     def get_short_castle_move(self, square):
-        king_moved = self.has_white_king_moved if self.current_player == self.LIGHT_PLAYER else self.has_black_king_moved
-        rook_moved = self.has_white_short_castle_rook_moved if self.current_player == self.LIGHT_PLAYER else self.has_black_short_castle_rook_moved
-        if king_moved or rook_moved:
+        is_white = self.current_player == self.LIGHT_PLAYER
+        king_moved = self.has_white_king_moved if is_white else self.has_black_king_moved
+        rook_moved = self.has_white_short_castle_rook_moved if is_white else self.has_black_short_castle_rook_moved
+        king_square, rook_square, transit_squares, destination = (
+            ("e1", "h1", ("f1", "g1"), "g1") if is_white
+            else ("e8", "h8", ("f8", "g8"), "g8")
+        )
+        expected_king = "K" if is_white else "k"
+        expected_rook = "R" if is_white else "r"
+        if (
+            king_moved
+            or rook_moved
+            or square != king_square
+            or self.configuration.get(king_square) != expected_king
+            or self.configuration.get(rook_square) != expected_rook
+        ):
             return []
-        if self.current_player == self.LIGHT_PLAYER:
-            squares_to_check_if_empty = ["f1", "g1"]
-        else:
-            squares_to_check_if_empty = ["f8", "g8"]
-        for square_to_check in squares_to_check_if_empty:
-            if self.configuration.get(square_to_check) != None:
+        for square_to_check in transit_squares:
+            if self.configuration.get(square_to_check) is not None:
                 return []
-            if self.is_attacked(square_to_check):
+            if self.is_square_attacked_by_player(square_to_check, self.get_other_player(self.current_player)):
                 return []
-        if self.current_player == self.LIGHT_PLAYER:
-            return ["g1"]
-        else:
-            return ["g8"]
+        return [destination]
     
     def get_long_castle_move(self, square):
-        if self.has_white_king_moved or self.has_white_long_castle_rook_moved:
+        is_white = self.current_player == self.LIGHT_PLAYER
+        king_moved = self.has_white_king_moved if is_white else self.has_black_king_moved
+        rook_moved = self.has_white_long_castle_rook_moved if is_white else self.has_black_long_castle_rook_moved
+        king_square, rook_square, empty_squares, transit_squares, destination = (
+            ("e1", "a1", ("b1", "c1", "d1"), ("d1", "c1"), "c1") if is_white
+            else ("e8", "a8", ("b8", "c8", "d8"), ("d8", "c8"), "c8")
+        )
+        expected_king = "K" if is_white else "k"
+        expected_rook = "R" if is_white else "r"
+        if (
+            king_moved
+            or rook_moved
+            or square != king_square
+            or self.configuration.get(king_square) != expected_king
+            or self.configuration.get(rook_square) != expected_rook
+        ):
             return []
-        if self.current_player == self.LIGHT_PLAYER:
-            squares_to_check_if_empty = ["b1", "c1", "d1"]
-        else:
-            squares_to_check_if_empty = ["b8", "c8", "d8"]
-        for square_to_check in squares_to_check_if_empty:
-            if self.configuration.get(square_to_check) != None:
+        for square_to_check in empty_squares:
+            if self.configuration.get(square_to_check) is not None:
                 return []
-            if self.is_attacked(square_to_check):
+        for square_to_check in transit_squares:
+            if self.is_square_attacked_by_player(square_to_check, self.get_other_player(self.current_player)):
                 return []
-        if self.current_player == self.LIGHT_PLAYER:
-            return ["c1"]
-        else:
-            return ["c8"]
+        return [destination]
     
     def from_square(self, square:str):
         column = self.convert(square[0])
@@ -622,7 +637,8 @@ class ChessBoard(board.Board):
         captured_piece = self.get_piece(to_square)
         is_capture = captured_piece is not None
         # ...existing code...
-        piece = self.get_piece(from_square).upper()
+        piece_on_from_square = self.get_piece(from_square)
+        piece = piece_on_from_square.upper()
         color = self.get_player_from_square(from_square)
         # ...existing code for move recording...
         self.moves.extend([move.Move(color, piece, from_square, to_square)])
@@ -644,6 +660,16 @@ class ChessBoard(board.Board):
                     self.has_black_long_castle_rook_moved = True
         if piece == self.PAWN:
             self.handle_pawn_move_logic(from_square, to_square)
+        is_castling = piece == self.KING and abs(
+            self.from_square(to_square)[0] - self.from_square(from_square)[0]
+        ) == 2
+        if is_castling:
+            if to_square[0] == "g":
+                rook_from, rook_to = ("h1", "f1") if piece_on_from_square.isupper() else ("h8", "f8")
+            else:
+                rook_from, rook_to = ("a1", "d1") if piece_on_from_square.isupper() else ("a8", "d8")
+            self.configuration[rook_to] = self.configuration.get(rook_from)
+            self.configuration[rook_from] = None
         self.configuration[to_square] = self.configuration.get(from_square)
         self.configuration[from_square] = None
         # Update fifty-move counter: reset if pawn moved or piece captured, else increment
