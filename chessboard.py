@@ -400,7 +400,7 @@ class ChessBoard(board.Board):
                             if pt == 'r' or pt == 'q':
                                 return True
                         if abs(dx) == abs(dy):
-                            # diagonal -> bishop or queen
+                            # diagonal direction -> bishop or queen
                             if pt == 'b' or pt == 'q':
                                 return True
                     break
@@ -437,7 +437,9 @@ class ChessBoard(board.Board):
         return legal_moves
 
     def get_short_castle_move(self, square):
-        if self.has_white_king_moved or self.has_white_short_castle_rook_moved:
+        king_moved = self.has_white_king_moved if self.current_player == self.LIGHT_PLAYER else self.has_black_king_moved
+        rook_moved = self.has_white_short_castle_rook_moved if self.current_player == self.LIGHT_PLAYER else self.has_black_short_castle_rook_moved
+        if king_moved or rook_moved:
             return []
         if self.current_player == self.LIGHT_PLAYER:
             squares_to_check_if_empty = ["f1", "g1"]
