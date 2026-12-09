@@ -454,11 +454,21 @@ class ChessBoard(board.Board):
             or self.configuration.get(rook_square) != expected_rook
         ):
             return []
+        enemy = self.get_other_player(self.current_player)
         for square_to_check in transit_squares:
             if self.configuration.get(square_to_check) is not None:
                 return []
-            if self.is_square_attacked_by_player(square_to_check, self.get_other_player(self.current_player)):
+            if self.is_square_attacked_by_player(square_to_check, enemy):
                 return []
+        saved_king = self.configuration[king_square]
+        saved_destination = self.configuration.get(destination)
+        self.configuration[king_square] = None
+        self.configuration[destination] = saved_king
+        destination_attacked = self.is_square_attacked_by_player(destination, enemy)
+        self.configuration[king_square] = saved_king
+        self.configuration[destination] = saved_destination
+        if destination_attacked:
+            return []
         return [destination]
     
     def get_long_castle_move(self, square):
@@ -720,7 +730,7 @@ class ChessBoard(board.Board):
                         self.configuration[en_passant_square] = None
         else:
             # print(f"black going from {from_square} to {to_square} - row is {row} and file is {file}")
-            if row == 5: # row is indexed from 0, row 5 means 8-5-1 = 2nd row (A2-H2)
+            if row == 5: # row is indexed from 0, row 5 means 8-5-1 = 2nd row (A2-H3)
                 if self.black_en_passant_target_file is not None:
                     distance = self.black_en_passant_target_file - file
                     if distance == 0:
@@ -771,7 +781,7 @@ class ChessBoard(board.Board):
         return self.fifty_move_counter >= 100
 
     def is_insufficient_material(self):
-        """Check if there is insufficient material on the board for checkmate."""
+        """Check if there is insufficient material for checkmate."""
         # Count material for each side (excluding kings)
         white_pieces = []
         black_pieces = []
@@ -782,7 +792,7 @@ class ChessBoard(board.Board):
                 else:
                     black_pieces.append(piece.lower())
 
-        # If either side has pawns or rooks or queens, there is sufficient material
+        # If either side has pawns, rooks, or queens, there is sufficient material
         for piece_list in [white_pieces, black_pieces]:
             if 'p' in piece_list or 'r' in piece_list or 'q' in piece_list:
                 return False
