@@ -455,14 +455,16 @@ class ChessBoard(board.Board):
         ):
             return []
         enemy = self.get_other_player(self.current_player)
+        saved_king = self.configuration[king_square]
+        self.configuration[king_square] = None
         for square_to_check in transit_squares:
             if self.configuration.get(square_to_check) is not None:
+                self.configuration[king_square] = saved_king
                 return []
             if self.is_square_attacked_by_player(square_to_check, enemy):
+                self.configuration[king_square] = saved_king
                 return []
-        saved_king = self.configuration[king_square]
         saved_destination = self.configuration.get(destination)
-        self.configuration[king_square] = None
         self.configuration[destination] = saved_king
         destination_attacked = self.is_square_attacked_by_player(destination, enemy)
         self.configuration[king_square] = saved_king
