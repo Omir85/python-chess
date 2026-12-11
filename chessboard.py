@@ -427,13 +427,14 @@ class ChessBoard(board.Board):
         king = self.get_piece(king_square)
         if len(possible_moves) > 0:
             for possible_move in possible_moves:
-                piece = self.get_piece(possible_move)
-                self.move(king_square, possible_move)
-                if not self.is_attacked(possible_move):
+                saved_configuration = self.configuration.copy()
+                self.configuration[possible_move] = king
+                self.configuration[king_square] = None
+                if not self.is_square_attacked_by_player(
+                    possible_move, self.get_other_player(self.current_player)
+                ):
                     legal_moves.append(possible_move)
-                self.move(possible_move, king_square)
-                self.configuration[possible_move] = piece
-            self.configuration[king_square] = king
+                self.configuration = saved_configuration
         return legal_moves
 
     def get_short_castle_move(self, square):
@@ -710,7 +711,7 @@ class ChessBoard(board.Board):
     
     def handle_pawn_move_logic(self, from_square, to_square):
         file, row = self.from_square(to_square)
-        # flag for letting the other player use en passant move
+        # flag for letting the other player use en passant
         is_white_player = self.is_white_player(from_square)
         if is_white_player and row == 4: # row is indexed from 0, row 3 means 8-3-1 = 4th row (A4-H4)
             self.black_en_passant_target_file = file
