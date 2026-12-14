@@ -355,13 +355,13 @@ class TestChessboard(unittest.TestCase):
         assert not self.board.is_in_check("e1")
 
     def test_non_king_can_capture_checking_piece(self):
-        fen = "k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1"
+        fen = "k3r3/8/8/1B6/8/8/8/4K3 w - - 0 1"
         self.board = chessboard.ChessBoard(100, fen)
         assert self.board.is_in_check("e1")
 
-        legal_moves = self.board.get_legal_moves("R", "e2")
+        legal_moves = self.board.get_legal_moves("B", "b5")
         assert "e8" in legal_moves
-        self.board.move("e2", "e8")
+        self.board.move("b5", "e8")
 
         assert not self.board.is_in_check("e1")
 
